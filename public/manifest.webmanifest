@@ -1,0 +1,50 @@
+{
+  "name": "Tale Cloud — Your Telegram, organised",
+  "short_name": "Tale Cloud",
+  "description": "Browse your Telegram files like a real drive: folders, search, trash, sharing and a private vault.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities", "files"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Photos",
+      "short_name": "Photos",
+      "url": "/?tab=photos",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Starred",
+      "short_name": "Starred",
+      "url": "/?tab=starred",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+TaleCloud v1.1.5 — Telegram Integration completion
+- Added Telegram message pagination using offsetId.
+- Added media category/date/size filters.
+- Added destination Cloud folder picker with server-side ownership validation.
+- Added disk-output Telegram media import up to 2 GB, avoiding full-file Buffer allocation.
+- Added streaming SHA-256 hashing, duplicate protection, and regression test cases.
+- Preview remains capped at 100 MB.
+- Railway Persistent Volume remains intentionally on hold; Supabase mirror is not automatic for Telegram imports.
+- Syntax/JSX parsing checks passed. Full npm tests and Vite build remain blocked because npm ci timed out and dotenv was unavailable. Live Telegram test not run.

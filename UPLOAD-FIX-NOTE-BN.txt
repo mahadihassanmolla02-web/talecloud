@@ -1,0 +1,16 @@
+TaleCloud Upload Fix — Phase27
+
+এই প্যাচে শুধু TDLib binary package version pin করা হয়েছে।
+
+কারণ:
+- বর্তমান ZIP-এ prebuilt-tdlib 0.1008071.0 ছিল।
+- TDLib-এর upstream issue #3683-এ 0.1008065.0 থেকে InputFile সম্পর্কিত regression রিপোর্ট করা হয়েছে; 0.1008064.0-এ rollback করলে সমস্যাটি সরে যায় বলে রিপোর্টে উল্লেখ আছে।
+- আপনার লগের “InputFile is not specified” একই error signature-এর সঙ্গে মিলে।
+
+পরিবর্তিত ফাইল:
+- package.json: prebuilt-tdlib exact version 0.1008064.0
+- package-lock.json: একই exact version
+
+অন্য application code, UI, database, Telegram session বা TDLib data folder পরিবর্তন করা হয়নি।
+
+নোট: এখানে native Telegram account দিয়ে live upload test করা সম্ভব হয়নি। আপনার কম্পিউটারে npm install শেষ করে server restart করে একটি ছোট JPG upload দিয়ে পরীক্ষা করুন।

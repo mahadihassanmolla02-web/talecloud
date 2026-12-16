@@ -1,0 +1,45 @@
+TaleCloud update notes
+=====================
+
+This update preserves the existing project and adds the following:
+
+1. Trash bulk delete
+   - Select individual items or Select All.
+   - Delete Selected permanently removes selected items.
+   - The backend attempts Telegram deletion first for Telegram-backed records.
+   - TaleCloud/Supabase metadata is deleted only after Telegram deletion succeeds.
+   - If the Telegram message ID is missing or Telegram cannot confirm deletion, the TaleCloud record is kept and an error is returned.
+   - Local-only legacy records (storage_mode=local and no Telegram message ID) can only be removed from local storage/Supabase; there is no safe Telegram message reference to delete.
+
+2. Local server-side Face Recognition
+   - People > Scan Photos now calls the local Node server.
+   - The Node server runs server/face-recognition/scan_faces.py using InsightFace buffalo_l and ONNX Runtime on CPU.
+   - Same-person face embeddings are grouped with cosine similarity.
+   - Embeddings are encrypted using AES-256-GCM before persistence. A per-install key is created at server/data/face-recognition/encryption.key.
+   - Face groups are isolated by authenticated TaleCloud user.
+   - Clicking a Person group displays photos associated with that group.
+
+FACE RECOGNITION SETUP (Windows)
+---------------------------------
+1. Install Python 3.10 or 3.11, 64-bit, and enable Add Python to PATH.
+2. Open Command Prompt in the project folder.
+3. Run:
+   python -m pip install --upgrade pip
+   python -m pip install -r server/face-recognition/requirements.txt
+4. For Supabase mode, run supabase/migrations/20261206_face_recognition.sql in Supabase SQL Editor.
+   If setting up from scratch, supabase/schema.sql also contains the table definition.
+5. Start TaleCloud as usual: npm run dev
+6. Open People > Scan Photos. The first scan downloads the InsightFace buffalo_l model weights to the local user's model cache; internet is required for this first download.
+
+IMPORTANT LIMITATIONS / PRIVACY
+--------------------------------
+- Face recognition runs on this computer's CPU. Scanning speed depends on CPU and image count.
+- Only image files whose local cached copies exist in server/data/uploads can be scanned. Missing local copies are reported as unavailable; the scan does not guess or silently use another file.
+- Keep server/data/face-recognition/encryption.key safe and private. If it is lost, previously saved encrypted embeddings cannot be decrypted.
+- Matching threshold is 0.48 and is approximate. False matches and missed matches can happen. Do not use it for identity verification, access control, or other security decisions.
+- Face embeddings are sensitive biometric data. Scan only images for which you have appropriate permission/consent and protect the local server and its data directory.
+
+TEST STATUS
+-----------
+- Node syntax checks and Python syntax compilation should be run after extracting.
+- A full Vite production build, Windows Python package installation, model download, actual face grouping, Supabase migration, and live Telegram deletion require testing on the user's computer and credentials. They are not claimed as completed in this package.

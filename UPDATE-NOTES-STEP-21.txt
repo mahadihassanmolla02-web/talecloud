@@ -1,0 +1,39 @@
+TaleCloud Web — Step 21: Telefy-ধাঁচের End-to-End Encrypted Vault (E2E) + Recovery Key
+
+- নতুন ফিচার: প্রাইভেট ভল্টের ফাইল এখন ব্রাউজারেই AES-256-GCM দিয়ে এনক্রিপ্ট হয়ে
+  সার্ভারে/Telegram-এ যায় (Telefy-এর "encrypted on this phone" মডেল)। মাস্টার কী
+  কখনো ব্রাউজার ছাড়ে না — সার্ভারে শুধু PIN/recovery-key দিয়ে র‍্যাপ করা অপারেশন
+  ব্লব থাকে, যা সার্ভার নিজে খুলতে পারে না।
+- নতুন ফাইল: src/lib/vaultCrypto.js — TCE2 চাঙ্কড কন্টেইনার (৪ মেগাবাইট প্রতি চাঙ্ক,
+  প্রতিটি চাঙ্কের নিজস্ব র‍্ডম IV), PBKDF2-SHA256 ৬০০,০০০ ইটারেশন দিয়ে কী র‍্যাপ,
+  ৩২ অক্ষরের recovery key (৮×৪ গ্রুপ, বিভ্রান্তিকর অক্ষর ছাড়া: I/L/O/0/1 নেই)।
+- সার্ভার: POST /api/vault/recover (recovery key যাচাই → scope-'reset' টোকেন),
+  POST /api/vault/reset-secret (নতুন PIN + নতুন PIN-র‍্যাপ), POST /api/vault/enable-e2e
+  (পুরনো ভল্টে E2E চালু), unlock রেসপন্সে শুধু pinWrap যায়, reset টোকেন দিয়ে ফাইল
+  খোলা যায় না আর ভল্ট টোকেন দিয়ে PIN রিসেট করা যায় না (scope আলাদা)।
+- ফাইল রেকর্ডে e2e ফ্ল্যাগ: আপলোডে complete বডিতে যায়, সার্ভার TCE2 ম্যাজিক
+  যাচাই করে, ভল্ট-এর বাইরে ফ্ল্যাগ অগ্রাহ্য। এনক্রিপ্টেড ফাইল: media/download
+  সবসময় application/octet-stream + X-TaleCloud-E2E হেডার, thumbnail 404
+  (ciphertext-এ sharp চলে না), bulk ZIP থেকে বাদ, share নিষিদ্ধ।
+- ক্লায়েন্ট: আনলকে মাস্টার কী মেমরিতে (localStorage-এ নয়), আপলোডের আগে এনক্রিপ্ট,
+  প্রিভিউ/ডাউনলোডে ডিক্রিপ্ট (object URL, লকে রিভোক), গ্রিডের ছবি আনলকের পর
+  ব্যাকগ্রাউন্ডে ডিক্রিপ্ট (সর্বোচ্চ ৪০টি), ভল্ট UI-তে "Forgot PIN?" → recovery
+  key → নতুন PIN, একবার দেখানো recovery-key স্ক্রিন (অ্যাকনলেজমেন্ট ছাড়া বন্ধ হয় না),
+  পুরনো ভল্টে "Enable encryption" বাটন।
+- বাগফিক্স: uploadManager retryTask-এ signedOutRef রিসেট runQueue-এর আগে এসেছে
+  (আগে পরে থাকায় রি-অথেনের পরও কিউ চুয়াই করত না)।
+- মাইগ্রেশন (ঐচ্ছিক): supabase/migrations/20261211_step21_e2e_vault.sql চালান
+  অথবা SETUP-ALL.sql আবার চালান — না চালালেও পুরনো ভল্ট আগের মতোই কাজ করবে
+  (legacy/ plaintext মোড); verifyCloudSchema e2e কলাম আলাদা করে জানায়, ready
+  কখনো false করে না। কোনো Railway ভ্যারিয়েবল বদলাবে না।
+- টেস্ট: backend ৩৮৭টি — ৩৭৮ পাস, ৯টি আগে থেকেই ফেল (8 Supabase Storage + 1 step6
+  byte-identical; বেসলাইনের সমান)। client ২৪৯/২৪৯ পাস (নতুন ২৪টি: vaultCrypto ১২,
+  VaultView ৯, uploadManager ৩)। vite build ✓। আসল ক্রিপ্টো দিয়ে লাইভ স্মোক
+  (e2e-real-smoke.mjs): setup→unlock→unwrap→encrypt→upload→download→decrypt→
+  recover→reset সব পাস।
+- পরিবেশ নোট: client টেস্টের জন্য Node ≥22.22 প্রয়োজন (jsdom 31); এই ওয়ার্কস্পেসে
+  Node 22.24.0 ডাউনলোড করে PATH-এ রাখা হয়েছে। vitest testTimeout ৩০s (কোল্ড ইমপোর্ট)।
+- সীমাবদ্ধতা: ফাইলের নাম/সাইজ সার্ভারে প্লেইনটেক্সট (লিস্টিং/সার্চের জন্য জানাই);
+  bulk ZIP-এ এনক্রিপ্টেড ফাইল আসে না (আলাদা করে খুলতে হবে); পেজ রিলোডে আপলোড
+  রিজিউম হয় না (নতুন IV হয়); recovery key একবার দেখানো হয় — সংরক্ষণ না করলে
+  ফিরে আসার পথ নেই।

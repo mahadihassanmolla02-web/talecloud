@@ -1,0 +1,8 @@
+TaleCloud Web v1.1.2 — Step 18
+
+- Added drag-and-drop movement of existing cloud files into folders.
+- Dragging a selected file moves the full current selection.
+- Preserved existing drag-and-drop upload of local device files.
+- Added client tests for the drag payload and folder drop handler.
+- No Android/APK/Capacitor work is included in this web-only package.
+- See WEB-AUDIT-REPORT-BN.md for the 10-area audit and remaining gaps.

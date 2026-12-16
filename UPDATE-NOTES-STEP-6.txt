@@ -1,0 +1,8 @@
+TaleCloud v1.1.8 — Step 6 Search & Organization
+- Search includes name, MIME type, category, file ID, extension, tags and folder path.
+- Folder search includes parent path.
+- Added file-size filter and Starred-only filter.
+- Added clear-all-filters action.
+- Hardened sorting for missing/invalid metadata.
+- Added client regression tests (not executed: npm ci timed out; Vitest unavailable).
+- Full web source archive; no APK.

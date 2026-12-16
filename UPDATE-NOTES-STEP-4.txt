@@ -1,0 +1,11 @@
+TaleCloud v1.1.6 — Gallery & Media Management
+- Added All Media mixed timeline tab.
+- Added folder-backed Albums view with cover tile and photo/video counts.
+- Added authenticated owner-scoped media metadata API.
+- Added on-demand Info panel in fullscreen viewer.
+- Metadata excludes EXIF GPS/location values for privacy.
+- Added client and backend regression tests.
+- Existing date timeline, month/folder filters, WebP thumbnails, viewer, video playback, and People view retained.
+- Full test/build not verified: npm ci timed out; dotenv missing in partial node_modules.
+- Subtitle management and video transcoding remain future work.
+- Railway Persistent Volume remains on hold.

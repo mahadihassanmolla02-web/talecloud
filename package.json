@@ -1,0 +1,60 @@
+{
+  "name": "tale-cloud",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"node server/index.js\" \"vite --host 0.0.0.0 --port 5173\"",
+    "dev:client": "vite --host 0.0.0.0 --port 5173",
+    "dev:server": "node server/index.js",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5173",
+    "start": "node server/index.js",
+    "test": "node --test tests/backend/*.test.js",
+    "test:client": "vitest run --config vitest.config.js",
+    "test:all": "npm run test && npm run test:client && npm run build",
+    "check:syntax": "node --check server/index.js && node --check server/store.js && node --check server/chunk-uploads/store.js",
+    "check:tdlib": "node server/telegram/tdlib-doctor.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
+    "big-integer": "^1.6.52",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "framer-motion": "^12.0.0",
+    "lucide-react": "^0.475.0",
+    "multer": "^2.5.0",
+    "prebuilt-tdlib": "0.1008064.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sharp": "^0.35.6",
+    "tdl": "^8.1.0",
+    "telegram": "^2.26.22"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "jsdom": "^31.0.1",
+    "pg-mem": "^3.0.14",
+    "vite": "^6.0.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "tdl@8.1.0": true,
+    "esbuild@0.25.12": true
+  },
+  "overrides": {
+    "@prebuilt-tdlib/darwin-arm64": "0.1008064.0",
+    "@prebuilt-tdlib/darwin-x64": "0.1008064.0",
+    "@prebuilt-tdlib/linux-arm64-glibc": "0.1008064.0",
+    "@prebuilt-tdlib/linux-arm64-musl": "0.1008064.0",
+    "@prebuilt-tdlib/linux-x64-glibc": "0.1008064.0",
+    "@prebuilt-tdlib/linux-x64-musl": "0.1008064.0",
+    "@prebuilt-tdlib/types": "0.1008064.0",
+    "@prebuilt-tdlib/win32-x64": "0.1008064.0"
+  }
+}

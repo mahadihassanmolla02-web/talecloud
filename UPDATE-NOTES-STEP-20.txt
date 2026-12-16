@@ -1,0 +1,8 @@
+TaleCloud Web — Step 20: Strict Sequential Video Upload
+
+- Confirmed and documented the required one-file-at-a-time pipeline: browser chunk upload -> server assembly/checksum -> Telegram send -> file record persistence -> completion response -> next queued file.
+- Added an explicit await-boundary comment in src/lib/uploadManager.js.
+- Added a client regression test that holds the first Telegram delivery open and asserts the second file's server upload does not begin early.
+- Added SEQUENTIAL-VIDEO-UPLOAD-REPORT-BN.md with behavior and verification limits.
+- No database migration or Railway variable change is required for this sequencing guard.
+- Test execution remains pending because this workspace has no node_modules; live Telegram/Railway verification is also pending.

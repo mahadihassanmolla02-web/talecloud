@@ -1,0 +1,166 @@
+============================================================
+TaleCloud — Step 16: Supabase Storage (দ্বিতীয় storage)
+2026-12-09
+============================================================
+
+এখন কী বদলালো
+------------------------------------------------------------
+আগে প্রতিটি ফাইল ছিল ঠিক এক জায়গায়: একটা Telegram message, আর
+সার্ভারের ডিস্কে যা টিকে থাকত। এর তিনটা পরিণতি ছিল:
+
+  • Telegram সেশন শেষ হলে ফাইল পড়াই যেত না — যদিও ডেটাবেজে
+    লেখা থাকত ফাইলটা আছে
+  • Telegram-এর সাইজ ও ফ্লাড লিমিট আপলোড সীমিত করত
+  • একটা কপি মানে একটা বিপর্যয় দূরে শূন্য কপি
+
+এখন ফাইল দুই জায়গায় থাকতে পারে। তিনটা নিয়মে:
+
+  পড়া:     local → Supabase → Telegram
+            যে provider বলে "নেই", সে শুধু তার পালা হারায় —
+            পুরো request fail করে না।
+
+  লেখা:     প্রতিটি বাছাই করা provider-এ। Telegram নিলো কিন্তু
+            Supabase নিলো না — তবু আপলোড সফল, কারণ ফাইলটা আছে
+            এবং ইউজার নামাতে পারবে। ব্যর্থতা mirror_error কলামে
+            লেখা হয়, লুকানো হয় না।
+
+  মোছা:     সব কপি নিশ্চিত হলেই। কোনোটা নিশ্চিত না হলে ডেটাবেজ
+            row রাখা হয়। লিস্টে থাকা অর্ধ-মোছা ফাইল ফেরানো যায়;
+            Postgres থেকে মোছা row ফেরানো যায় না।
+
+============================================================
+নিরাপত্তার সিদ্ধান্ত — যেগুলো গুরুত্বপূর্ণ
+============================================================
+
+১. Bucket private (public = false)
+   Public bucket মানে প্রতিটি object একটি URL-এ কোনো
+   authentication ছাড়াই খোলা। একটা key অনুমান করলেই
+   কারো ফাইল বেরিয়ে যেত। তাই private।
+
+২. storage.objects-এ শূন্য policy
+   RLS চালু আছে কিন্তু কোনো policy নেই — মানে anon এবং
+   authenticated কিছুই করতে পারে না: list নয়, read নয়,
+   upload নয়। সার্ভার service-role key ব্যবহার করে এবং
+   আগে ownership যাচাই করে। policy থাকলে সেটা হতো
+   দ্বিতীয়, দুর্বল দরজা।
+
+৩. Object key: <userId>/<fileId>/<filename>
+   userId প্রথমে থাকাটা ইচ্ছাকৃত। Supabase-এর path-scoped
+   policy প্রথম segment-এ মেলে — তাই ভবিষ্যতে "এই user শুধু
+   নিজের object পড়তে পারবে" দেওয়া যাবে, কিছু সরানো ছাড়াই।
+
+৪. mirror কলামগুলো ইউজার বদলাতে পারে না
+   PATCH /api/cloud/files/:id এখন supabaseKey, supabaseBucket,
+   mirroredAt, mirrorError, storageMode, sha256 — সব বাদ দেয়।
+   না হলে একজন ইউজার নিজের row-কে অন্যের object-এ
+   ঘুরিয়ে দিতে পারত, কারণ ownership চেক row পড়ে, key নয়।
+
+============================================================
+৪টি আসল বাগ — যা ধরা পড়েছে ও ঠিক হয়েছে
+============================================================
+
+১. '../../etc/passwd' → storage key-এ '__.._etc_passwd' হয়ে যাচ্ছিল
+   মানে '..' টিকে যাচ্ছিল। টেস্ট ধরেছে।
+
+২. providersForUpload process.env পড়ছিল, argument-এর env নয়
+   ফলে কোনো টেস্টই configuration নিয়ন্ত্রণ করতে পারছিল না।
+
+৩. mirror-এর কোড deliverUploads()-এ ঢুকেছিল
+   ওই function destructured arguments নেয়, req নেই।
+   ফলে প্রতিটি আপলোড "req is not defined" ফেরাত।
+   লাইভ HTTP আপলোডেই ধরা পড়েছে।
+
+৪. টেস্টের mock শুধু /object/authenticated/ নিত,
+   কিন্তু supabase-js ব্যবহার করে /object/<bucket>/<key>
+   বাস্তবের চেয়ে কঠোর mock ঠিক কোডকেই fail করায়।
+
+============================================================
+আপনার লাইভ Supabase-এ যা করা হয়েছে
+============================================================
+
+  • tale_files-এ ৪টি নতুন কলাম: supabase_key, supabase_bucket,
+    mirrored_at, mirror_error                      ✅
+  • bucket 'talecloud-files' তৈরি, private, ৫০ MB সীমা  ✅
+  • storage.objects-এ policy: ০টি (anon কিছুই পারে না)  ✅
+  • পুরোনো ডেটা অক্ষত: ১০ ইউজার, ৮৫৭ ফাইল, ১২ ফোল্ডার ✅
+
+============================================================
+যাচাই — কীভাবে প্রমাণ করেছি
+============================================================
+
+সমস্যা: এই স্যান্ডবক্স *.supabase.co-তে যেতে দেয় না (ECONNRESET)।
+আর সার্ভার আলাদা process-এ চলে, তাই ভেতরে fake client ঢোকানোও
+সম্ভব নয়।
+
+সমাধান: একটা local সার্ভার বানিয়েছি যা আসল Supabase Storage REST
+protocol-ই বলে — POST /storage/v1/object/<bucket>/<key>,
+GET একই path, DELETE। অ্যাপকে SUPABASE_URL দিয়ে ওখানে
+point করেছি। wire-এর উপরে সবকিছু প্রোডাকশন কোড।
+
+ফল: ৯ / ৯
+  • health probe bucket reachable + private বলে              ✅
+  • আপলোড mirror হয়, row-এ key লেখা হয়                     ✅
+  • key ফরম্যাট user/file/name                               ✅
+  • bytes হুবহু অক্ষত                                        ✅
+  • local কপি মুছে ফেলার পরও mirror থেকে download কাজ করে   ✅
+  • অন্য ইউজার 403 পায়                                      ✅
+  • প্রতিটি request-এ service key, কখনো anon নয়             ✅
+  • mirror প্রত্যাখ্যান করলে কিছুই লেখা হয় না              ✅
+  • PATCH দিয়ে key inject করলে উপেক্ষিত হয়                  ✅
+
+আরও:
+  • adapter টেস্ট 25/25 (key layout, traversal, config toggle,
+    read fall-through, partial write, delete refusal, copy map)
+  • transport টেস্ট 7/7 (byte-exact round trip, MIME সংরক্ষণ,
+    oversize প্রত্যাখ্যান, same-size corruption শনাক্তকরণ,
+    missing object, neighbour-safe delete, read ordering)
+
+টেস্ট স্যুট:
+  Backend   ৩১১ / ৩১১   (আগে ২৫৫)
+  Client    ২০৪ / ২০৪
+  মোট       ৫১৫ / ৫১৫
+  Build     ৩.৮৫s
+
+============================================================
+সীমাবদ্ধতা — সৎভাবে
+============================================================
+
+১. supabase.co-তে লাইভ round trip করা যায়নি
+   স্যান্ডবক্স connection reset করে। bucket-এর configuration
+   Supabase connector দিয়ে যাচাই করেছি; protocol যাচাই করেছি
+   একই REST API বলা local সার্ভারের বিরুদ্ধে।
+   আসল আপলোডের জন্য ইন্টারনেট-যুক্ত মেশিনে একবার চালানো লাগবে।
+
+২. পুরোনো ফাইল backfill করা হয়নি
+   ৮৫৭টি পুরোনো ফাইলে Supabase কপি নেই।
+   POST /api/cloud/files/:id/mirror দিয়ে এক-এক করে করা যাবে।
+
+৩. background mirroring নেই
+   Mirror হয় আপলোডের সময় বা চাইলে। পরে আবার চেষ্টা করা
+   queue ইচ্ছাকৃতভাবে নেই — সেটাই duplicate আর অজানা
+   বিলের কারণ হয়।
+
+৪. describeCopies configuration বলে, বাস্তবতা নয়
+   "configured" মানে provider সেটআপ আছে; object এখনো bucket-এ
+   আছে কিনা তা প্রমাণ করে না। সেটা per-file round trip,
+   যা integrity scan-এর কাজ, list render-এর নয়।
+
+============================================================
+চালু করতে যা লাগবে (ঐচ্ছিক)
+============================================================
+
+.env-এ:
+
+  SUPABASE_URL=https://btdbdvwnvhldvcpxlhjh.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY=<service role key>
+  SUPABASE_STORAGE_BUCKET=talecloud-files
+
+এগুলো না দিলে অ্যাপ আগের মতোই চলবে — Telegram-ই একমাত্র
+remote storage। এটাই ইচ্ছাকৃত: নতুন ফিচার যোগ করে পুরোনো
+install ভাঙা যাবে না।
+
+============================================================
+পরবর্তী ধাপ
+============================================================
+
+  এখন main-এ merge করার জন্য সব প্রস্তুত।

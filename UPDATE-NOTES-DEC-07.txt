@@ -1,0 +1,44 @@
+TaleCloud — Package Fix Update (2026-12-07)
+==========================================
+
+Applied in this package
+-----------------------
+1. Initial upload safety limit
+   - Server accepts one file per upload request, maximum 100 MB per file.
+   - Frontend checks the same 100 MB limit before adding files to the upload queue.
+   - The client continues to send queued files one at a time.
+   - No arbitrary total folder-size limit was added.
+
+2. Upload error handling
+   - Multer upload errors now return a JSON response with an appropriate HTTP status.
+   - Oversized uploads receive HTTP 413 and a Bengali explanation.
+   - Partial files associated with Multer errors are cleaned up where available.
+   - Upload completion avoids trying to write a response to a disconnected client.
+
+3. Homepage Storage Preview
+   - Added a Storage overview card to the homepage.
+   - Calculates used bytes from the current TaleCloud cloud library plus Private Vault records.
+   - Shows Photos, Videos, Documents, Audio, Archives, and Other breakdowns.
+   - The segmented bar represents file-type composition, not a percentage of Telegram quota.
+   - The UI explicitly states that Telegram account quota is not represented.
+
+4. Safer configuration defaults
+   - Removed the hardcoded admin phone fallback; ADMIN_PHONE must be configured locally.
+   - Removed the admin phone number from the startup log.
+   - Added .env.example with placeholders only. It contains no credentials.
+
+Verification
+------------
+- node --check server/index.js: passed.
+- node --check server/store.js: passed.
+- JSX syntax transpilation check for src/App.jsx: passed.
+- JSX syntax transpilation check for src/components/views/HomeView.jsx: passed.
+- Full Vite production build: NOT verified. npm ci did not complete within the available execution window.
+- Live Railway upload, Telegram delivery, Supabase persistence, and preview recovery: require testing with the owner's own environment and credentials.
+
+Important
+---------
+- This is an initial Railway Free-oriented upload limit, not a guarantee that every 100 MB upload will succeed under all network conditions.
+- Large-file chunk/resume architecture and live Railway tuning are not implemented in this package yet.
+- Do not upload .env, Telegram session files, or server/data contents to a public repository or share them.
+- To install dependencies locally, run npm install in the project folder, then npm run build.

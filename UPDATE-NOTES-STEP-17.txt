@@ -1,0 +1,138 @@
+============================================================
+TaleCloud — Step 17: main-এ merge + দুটি নিরাপত্তা ত্রুটি
+2026-12-09
+============================================================
+
+Merge হয়ে গেছে
+------------------------------------------------------------
+  PR #3  →  MERGED
+  main   →  511493f
+  এই ধাপে ৯টি কমিট, ৭৩টি ফাইল, +১১,০৯৫ / −৯৮ লাইন
+
+  Step 9   শেয়ারিং
+  Step 9b  Telegram chat
+  Step 10  Insights
+  Step 12  Admin security
+  Step 13  File integrity + login throttle
+  Step 14  Supabase schema (SETUP-ALL.sql)
+  Step 15  PWA + offline
+  Step 16  Supabase Storage
+  Step 17  (এই ধাপ) নিরাপত্তা ফিক্স
+
+merge-এর আগে করেছিলাম যেটা দরকার ছিল: একটা অডিট।
+দুটি ত্রুটি পাওয়া গেল — দুটোই শোষণযোগ্য, দুটোই UI থেকে অদৃশ্য।
+
+============================================================
+ত্রুটি ১ — CSRF: অ্যাপ যেকোনো সাইটকে বিশ্বাস করত
+============================================================
+
+সেশন কুকিতে httpOnly + SameSite=Strict আছে, যা সাধারণ আক্রমণ
+আটকায়। কিন্তু দুটি ফাঁক ছিল:
+
+  • SameSite হলো ব্রাউজারের ইঙ্গিত। Safari 13-এর আগে এবং কিছু
+    embedded webview এটি মানে না।
+
+  • Multipart আপলোড express.json এড়িয়ে যায়। তাই একটা
+    cross-origin HTML form কুকি নিয়েই /api/cloud/upload-এ
+    পৌঁছাতে পারত।
+
+৭৯টি route-এ কোনো Origin check ছিল না — একটিও।
+
+সমাধান: সব route-এর আগে একটি middleware।
+  • POST/PUT/PATCH/DELETE-এ Origin (বা Referer) থাকতে হবে,
+    যা request-এর নিজের host-এর সাথে মিলবে
+  • দুটোই না থাকলে অনুমোদিত — কারণ সেটা ব্রাউজার পেজ নয়
+    (curl, native app), তাই চুরি করার মতো কুকি নেই
+  • ALLOWED_ORIGINS দিয়ে reverse proxy-র সমাধান
+  • প্রত্যাখ্যানে কারণ বলে, কিন্তু অনুমোদিত তালিকা বলে না
+
+ইচ্ছাকৃতভাবে token নয়: token রাখতে জায়গা লাগে, আর কুকিটাই
+তো সুরক্ষিত বস্তু। Origin check-এ কোনো state লাগে না।
+
+১১টি টেস্ট — sibling subdomain-এর কেসটাও, যা SameSite
+একা আটকায় না।
+
+============================================================
+ত্রুটি ২ — একটি প্রকাশিত key ভল্ট token সাইন করত
+============================================================
+
+আগে:
+
+  const VAULT_SECRET_KEY = () =>
+    SESSION_ENCRYPTION_KEY || 'tale-vault-dev-only-secret-change-me';
+
+  const shareAccessSecret = () =>
+    process.env.SESSION_ENCRYPTION_KEY || 'talecloud-share-access-fallback';
+
+SESSION_ENCRYPTION_KEY না থাকলে — যা যে কেউ .env.example কপি
+করে ওই লাইনটা মিস করলে হয় — প্রতিটি ডিপ্লয়মেন্ট ভল্ট ও
+শেয়ার token সাইন করত এই রেপোজিটরিতে লেখা একটা ধ্রুবক দিয়ে।
+
+মানে: সোর্স পড়তে পারা যে কেউ যেকোনো user id-র জন্য বৈধ
+ভল্ট token বানিয়ে তার প্রাইভেট ফাইল পড়তে পারত। ভল্টের পুরো
+প্রতিশ্রুতি হলো PIN সার্ভার ও ডেটাবেজে প্রয়োগ হয় — এটা
+সেটাকে নিছক সাজসজ্জা বানিয়ে দিয়েছিল।
+
+সমাধান:
+  • NODE_ENV=production-এ key না থাকলে এখন throw করে, সাইন করে না
+  • throw ধরা পড়ে ভল্ট gate-এ এবং 503 VAULT_SECRET_MISSING
+    হিসেবে ফেরে, সাথে কোন সেটিং যোগ করতে হবে তা বলে —
+    configuration error, কোড বাগ নয়
+  • development-এ ধ্রুবকটা থাকে (local run পুনরুত্পাদনযোগ্য)
+  • নাম বদলে DEV_VAULT_SECRET / DEV_SHARE_SECRET — যাতে ভবিষ্যতের
+    পাঠক এটাকে আসল secret ভাবতে না পারেন
+  • ৬টি ভল্ট entry point-ই গার্ডেড, কেন্দ্রীয়
+    requireVaultUnlock আর guardVaultWrite সহ
+
+============================================================
+main-এ যা যাচাই করা হয়েছে
+============================================================
+
+main থেকে সম্পূর্ণ নতুন clone করে (কোনো sandbox state ছাড়া):
+
+  build        ৩.৬৬s                                    ✅
+  backend      ৩২৮ / ৩২৮                               ✅
+  client       ২০৪ / ২০৪                               ✅
+  PWA assets   dist/sw.js, manifest.webmanifest, icons  ✅
+  SQL          SETUP-ALL.sql + ৯টি migration            ✅
+
+মোট টেস্ট: ৫৩২ / ৫৩২ (শুরুতে ছিল ২৬৮)
+
+প্রতিটি ধাপে যা যা পাওয়া গেছে:
+  • tale_activity — যে টেবিল কোনোদিন ছিল না (Step 14)
+  • tale_vaults.secret_hash — যে কলাম নেই (Step 14)
+  • Supabase anon-কে TRUNCATE দেয়, যা RLS এড়িয়ে যায় (Step 14)
+  • service worker আপেক্ষিক URL resolve করতে পারত না,
+    ফলে offline মোড চুপচাপ কিছুই করত না (Step 15)
+  • storage key-তে '..' টিকে যেত (Step 16)
+  • mirror কোড ভুল ফাংশনে, প্রতিটি আপলোড ভাঙছিল (Step 16)
+  • CSRF protection একেবারেই ছিল না (Step 17)
+  • প্রকাশিত key দিয়ে ভল্ট token সাইন হতো (Step 17)
+
+============================================================
+এখন লাইভ করতে যা লাগবে
+============================================================
+
+১. SESSION_ENCRYPTION_KEY — এখন production-এ বাধ্যতামূলক
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+২. Supabase-এ SETUP-ALL.sql চালান
+   (আপনার প্রজেক্টে আমি ইতিমধ্যেই চালিয়েছি — ১১/১১ টেবিল,
+   ৪/৪ storage কলাম, bucket private)
+
+৩. ঐচ্ছিক: Supabase Storage চালু করতে
+   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_STORAGE_BUCKET
+
+============================================================
+যা এখনো যাচাই হয়নি — সৎভাবে
+============================================================
+
+  • supabase.co-তে লাইভ আপলোড — sandbox connection reset করে
+  • আসল ব্রাউজারে service worker (Chromium ডাউনলোড ব্লকড)
+  • Telegram লাইভ round trip (ক্রেডেনশিয়াল নেই)
+  • SESSION_ENCRYPTION_KEY ছাড়া production ডিপ্লয়মেন্টে
+    পুরো অ্যাপ চালানো (আমি শুধু ভল্ট gate যাচাই করেছি)
+
+তিনটাই ইন্টারনেট-যুক্ত মেশিনে একবার চালালেই নিশ্চিত হবে।
+
+============================================================

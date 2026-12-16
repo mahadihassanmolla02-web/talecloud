@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+server/data/
+*.log
+server/data/face-recognition/encryption.key
+server/data/face-recognition/scan-*.json
+
+# Delivery archives and test artifacts
+delivery/
+coverage/
+.vite/

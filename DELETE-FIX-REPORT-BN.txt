@@ -1,0 +1,15 @@
+TaleCloud Delete Fix — 16 Dec 2026
+
+যা পরিবর্তন করা হয়েছে:
+1. Trash-এর Empty Bin এবং selected permanent purge endpoint এখন TDLib session-ও গ্রহণ করে।
+2. TDLib login ব্যবহারকারীর ক্ষেত্রে delete operation একই authenticated TDLib client দিয়ে Telegram message মুছে।
+3. Telegram message delete ব্যর্থ হলে TaleCloud database record অক্ষত থাকে।
+4. Private Vault delete-এ request সফল হওয়ার আগে UI থেকে file সরানো হয় না; API error দেখানো হয়।
+5. Permanent delete request-এ same-origin credentials স্পষ্টভাবে পাঠানো হয়।
+
+যাচাই:
+- `node --check server/index.js` সফল।
+- npm dependencies/node_modules এই পরিবেশে নেই; তাই npm test এবং production build চালানো যায়নি।
+- Live Telegram/hosting environment-এ integration test করা হয়নি।
+
+Deploy করার আগে বর্তমান project backup রাখুন। ZIP extract করে আগের project files replace করুন এবং hosting platform-এ নতুন build/deploy দিন।

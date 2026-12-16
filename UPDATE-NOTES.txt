@@ -1,0 +1,24 @@
+TaleCloud update notes
+
+Changes included in this package:
+1. Widened authenticated content areas across app views and Admin Panel to a consistent responsive max width (1600px), preserving the existing sidebar and page styling.
+2. Home Dashboard Recent section now renders up to five cards, matching the five-column desktop layout.
+3. Fixed an extra closing JSX div in FilesView's list rendering branch that could prevent the frontend from compiling.
+4. Preserved the existing FilesView Select All / Delete Selected UI. Its current action moves selected files to Trash through the existing onTrashFile handler; it is not a permanent Telegram message deletion.
+5. Preserved existing sequential upload/server code and other project functionality.
+
+Verification:
+- `node --check server/index.js` passed.
+- Full React/Vite build was not verified because `npm ci` did not complete in this environment.
+- Live Telegram/Supabase integration, old-folder preview behavior, bulk action behavior, and performance under load require testing in the user's deployment.
+
+## Phase 21
+- Added best-effort TDLib local downloaded-file cleanup after preview, recovery, bulk download, and non-video import consumption.
+- Added a TDLib service test for deleteFile cleanup.
+- See PHASE-21-TDLIB-TEMP-MEDIA-CACHE-BN.md.
+
+Phase 22 — TDLib Storage Audit
+- Added a read-only per-account TDLib storage inventory and `--storage-audit` CLI mode.
+- Reports account/file counts and database/files/other byte totals plus largest files.
+- Skips unexpected root entries and symlinks; performs no deletion or mutation.
+- See PHASE-22-TDLIB-STORAGE-AUDIT-BN.md.

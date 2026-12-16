@@ -1,0 +1,16 @@
+TaleCloud Local Face Recognition (Windows)
+
+1) Install Python 3.10 or 3.11 (64-bit) and select "Add Python to PATH".
+2) Open Command Prompt in the TaleCloud project folder.
+3) Install the local CPU face-recognition packages:
+   python -m pip install --upgrade pip
+   python -m pip install -r server/face-recognition/requirements.txt
+4) Start TaleCloud as usual with: npm run dev
+5) Open People > Scan Photos. The first scan downloads the InsightFace buffalo_l model weights to your Windows user cache; allow internet access for this first download.
+
+Notes:
+- Face analysis runs on this computer using CPU; the first scan can take several minutes.
+- Images without a local cached copy are reported as unavailable and are not silently guessed/recovered.
+- Face embeddings are encrypted by TaleCloud before being saved. Keep server/data/face-recognition/encryption.key safe; losing it means saved face groups cannot be matched in later scans.
+- The default matching threshold is 0.48. False matches or missed matches can happen; do not use this as identity verification or for security decisions.
+- Only scan photos where you have appropriate permission/consent. Face embeddings are sensitive biometric data.
